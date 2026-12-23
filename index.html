@@ -1,0 +1,284 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpendSense — Smart Expense Tracker & Insights</title>
+  <meta name="description" content="SpendSense helps you track expenses, set budgets, and discover spending insights with a clean analytics dashboard." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 19h16M4 15l4-4 4 4 5-7 3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Spend<span class="brand-accent">Sense</span></span>
+          <span class="brand-tag">Smart expense insights</span>
+        </div>
+      </div>
+
+      <div class="sidebar-block">
+        <p class="block-label">Monthly budget</p>
+        <div class="budget-card">
+          <div class="budget-top">
+            <span class="budget-spent" id="budgetSpentLabel">₹0</span>
+            <span class="budget-of">of <button class="budget-edit-btn" id="editBudgetBtn" type="button" title="Set monthly budget"><span id="budgetLimitLabel">₹10,000</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:middle;margin-left:4px;opacity:.7"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button></span>
+          </div>
+          <div class="budget-bar" aria-hidden="true">
+            <div class="budget-bar-fill" id="budgetBarFill" style="width:0%"></div>
+          </div>
+          <p class="budget-meta" id="budgetMeta">Set a budget to track your limit.</p>
+        </div>
+        <div class="budget-set" id="budgetSetRow" style="display:none;">
+          <input type="number" id="budgetInput" class="budget-input" placeholder="Monthly budget (₹)" min="0" step="100" />
+          <button class="btn btn-primary btn-small" id="saveBudgetBtn" type="button">Save</button>
+        </div>
+      </div>
+
+      <div class="sidebar-block sidebar-block-grow">
+        <p class="block-label">Quick insights</p>
+        <ul class="insights-list" id="insightsList">
+          <li class="insight-item muted">Add expenses to see insights.</li>
+        </ul>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-ghost btn-block" id="exportBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v2h14v-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Export CSV
+        </button>
+        <label class="btn btn-ghost btn-block btn-file" for="importInput">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15V3m0 0 4 4m-4-4-4 4M5 17v2h14v-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Import CSV
+        </label>
+        <input type="file" id="importInput" accept=".csv,text/csv" hidden />
+        <button class="btn btn-ghost btn-block" id="sampleBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          Load sample data
+        </button>
+        <p class="storage-note">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-2px"><path d="M12 3 4 7v5c0 5 3.4 7.4 8 9 4.6-1.6 8-4 8-9V7l-8-4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          Stored locally in your browser
+        </p>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="page-header">
+        <div>
+          <p class="eyebrow">Personal finance dashboard</p>
+          <h1>Where your money goes</h1>
+          <p class="page-sub">Track spending, set a budget, and spot patterns with simple insights.</p>
+        </div>
+        <div class="header-right">
+          <span class="date-pill" id="todayLabel"></span>
+        </div>
+      </header>
+
+      <!-- KPI cards -->
+      <section class="stats-grid" aria-label="Key statistics">
+        <article class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Total spent</span>
+            <span class="stat-icon stat-icon-blue" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 7l5 5 4-4 5 5 4-7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 6h7v7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          </div>
+          <p class="stat-value" id="statTotal">₹0</p>
+          <p class="stat-meta" id="statTotalMeta">All-time total</p>
+        </article>
+        <article class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">This month</span>
+            <span class="stat-icon stat-icon-green" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+          </div>
+          <p class="stat-value" id="statMonth">₹0</p>
+          <p class="stat-meta" id="statMonthMeta">—</p>
+        </article>
+        <article class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Avg. per day</span>
+            <span class="stat-icon stat-icon-violet" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 20V10M18 20V4M6 20v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+          </div>
+          <p class="stat-value" id="statAvg">₹0</p>
+          <p class="stat-meta" id="statAvgMeta">This month</p>
+        </article>
+        <article class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Top category</span>
+            <span class="stat-icon stat-icon-amber" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3 4 7.5 12 12l8-4.5L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m4 12 8 4.5 8-4.5M4 16.5 12 21l8-4.5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+          </div>
+          <p class="stat-value stat-value-text" id="statTopCat">—</p>
+          <p class="stat-meta" id="statTopCatMeta">No data yet</p>
+        </article>
+      </section>
+
+      <!-- Charts + form -->
+      <section class="content-grid">
+        <div class="panel panel-form">
+          <div class="panel-header">
+            <div>
+              <h2 id="formTitle">Add expense</h2>
+              <p class="panel-sub">Log a transaction in a few seconds.</p>
+            </div>
+            <button class="btn btn-ghost btn-small" id="resetFormBtn" type="button" style="display:none;">Cancel edit</button>
+          </div>
+          <form id="expenseForm" class="expense-form" novalidate>
+            <input type="hidden" id="expenseId" />
+            <div class="field">
+              <label for="description">Description <span class="req">*</span></label>
+              <input type="text" id="description" placeholder="e.g., Groceries, Metro pass" maxlength="80" required />
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="amount">Amount (₹) <span class="req">*</span></label>
+                <input type="number" id="amount" placeholder="0.00" min="0.01" step="0.01" required />
+              </div>
+              <div class="field">
+                <label for="date">Date <span class="req">*</span></label>
+                <input type="date" id="date" required />
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="category">Category <span class="req">*</span></label>
+                <select id="category" required>
+                  <option value="Food">Food & Dining</option>
+                  <option value="Transport">Transport</option>
+                  <option value="Shopping">Shopping</option>
+                  <option value="Bills">Bills & Utilities</option>
+                  <option value="Health">Health</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Education">Education</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="payment">Payment method</label>
+                <select id="payment">
+                  <option value="UPI">UPI</option>
+                  <option value="Cash">Cash</option>
+                  <option value="Card">Card</option>
+                  <option value="Net Banking">Net Banking</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="notes">Notes <span class="muted">(optional)</span></label>
+              <input type="text" id="notes" placeholder="Add a short note" maxlength="120" />
+            </div>
+            <p class="form-error" id="formError" role="status" aria-live="polite"></p>
+            <button type="submit" class="btn btn-primary btn-block" id="submitBtn">
+              <span>Add expense</span>
+            </button>
+          </form>
+        </div>
+
+        <div class="panel panel-chart">
+          <div class="panel-header panel-header-row">
+            <div>
+              <h2>Spending overview</h2>
+              <p class="panel-sub">Category split and monthly trend.</p>
+            </div>
+            <div class="chart-tabs" role="tablist" aria-label="Chart view">
+              <button class="tab-btn active" data-chart="category" role="tab" aria-selected="true" type="button">By category</button>
+              <button class="tab-btn" data-chart="trend" role="tab" aria-selected="false" type="button">Monthly trend</button>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="categoryChart" aria-label="Category spending chart" role="img"></canvas>
+            <canvas id="trendChart" aria-label="Monthly trend chart" role="img" style="display:none;"></canvas>
+            <div class="chart-empty" id="chartEmpty">
+              <p>No data to display yet.</p>
+              <span>Add an expense to see the breakdown.</span>
+            </div>
+          </div>
+          <div class="category-legend" id="categoryLegend"></div>
+        </div>
+      </section>
+
+      <!-- Transactions -->
+      <section class="panel panel-table">
+        <div class="panel-header panel-header-row">
+          <div>
+            <h2>Transactions</h2>
+            <p class="panel-sub" id="tableSub">Showing all expenses.</p>
+          </div>
+          <div class="filters">
+            <div class="search-wrap">
+              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 21l-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              <input type="text" id="searchInput" class="search-input" placeholder="Search..." aria-label="Search expenses" />
+            </div>
+            <select id="filterMonth" class="filter-select" aria-label="Filter by month">
+              <option value="all">All months</option>
+            </select>
+            <select id="filterCategory" class="filter-select" aria-label="Filter by category">
+              <option value="all">All categories</option>
+              <option value="Food">Food & Dining</option>
+              <option value="Transport">Transport</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Bills">Bills & Utilities</option>
+              <option value="Health">Health</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Education">Education</option>
+              <option value="Other">Other</option>
+            </select>
+            <select id="sortBy" class="filter-select" aria-label="Sort by">
+              <option value="date-desc">Newest first</option>
+              <option value="date-asc">Oldest first</option>
+              <option value="amount-desc">Amount: high to low</option>
+              <option value="amount-asc">Amount: low to high</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="expense-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Description</th>
+                <th>Category</th>
+                <th>Payment</th>
+                <th class="align-right">Amount</th>
+                <th class="align-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="expenseTbody"></tbody>
+          </table>
+          <div class="empty-state" id="emptyState">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="m9 12 2 2 4-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <h3>No expenses found</h3>
+            <p>Add your first expense using the form, or adjust your filters.</p>
+          </div>
+        </div>
+        <div class="table-footer">
+          <span id="tableCount">0 transactions</span>
+          <span class="table-total">Filtered total: <strong id="filteredTotal">₹0</strong></span>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <p>Built by Mitali · SpendSense — a simple expense & insights tracker made with HTML, CSS & JavaScript.</p>
+      </footer>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
